@@ -24,7 +24,7 @@ namespace Cryptonly\Sdk;
  * @phpstan-type Commission array{amount: string, value: string|null, rate: string|null, paidBy: FeePayer}
  * @phpstan-type Conversion array{
  *     from: AssetAmount,
- *     commission: array{amount: string, value: string|null, rate: string|null},
+ *     commission: array{amount: string, value: string|null, rate: string|null, paidBy: FeePayer},
  *     converted: AssetAmount,
  *     rate: string|null,
  *     to: AssetAmount
@@ -55,7 +55,7 @@ namespace Cryptonly\Sdk;
  *     txHash: string|null,
  *     rate: string|null,
  *     expected: string,
- *     expectedBreakdown: array{invoice: string, networkFee: string, commission: string},
+ *     expectedBreakdown: array{invoice: string, networkFee: string, commission: string, conversionCommission: string},
  *     afterExpiry: bool,
  *     received: string|null,
  *     networkFee: NetworkFee,
@@ -209,7 +209,7 @@ namespace Cryptonly\Sdk;
  *     id: string,
  *     name: string,
  *     fees: array{
- *         commission: array{rate: string|null, stablecoinRate: string|null, paidBy: FeePayer},
+ *         commission: array{rate: string|null, paidBy: FeePayer},
  *         conversion: array{autoRate: string, manualRate: string}
  *     },
  *     autoConversion: array{
