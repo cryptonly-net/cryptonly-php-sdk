@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Copies the SDK into a plugin under the plugin's own namespace, so plugins that bundle different
+# SDK versions can run in one PHP process (two WordPress plugins on one site, say).
+#
+#   bin/bundle [--without-curl] <target-dir> <Namespace\Prefix>
+#   bin/bundle build/cryptonly/sdk 'CryptonlyWhmcs\Sdk'
+#   require 'build/cryptonly/sdk/autoload.php';   // then new \CryptonlyWhmcs\Sdk\CryptonlyClient([...])
+#
+# --without-curl leaves out CurlHttpClient, for WordPress plugins: inside WordPress the client
+# uses WordPressHttpClient anyway, and plugin reviews flag curl_* calls.
+# The target directory must not exist yet or be empty.
+set -euo pipefail
+
+usage() { echo "Usage: bin/bundle [--without-curl] <target-dir> <Namespace\\Prefix>" >&2; exit 2; }
+
+WITHOUT_CURL=0
+if [[ "${1:-}" == "--without-curl" ]]; then
+	WITHOUT_CURL=1
+	shift
+fi
+[[ $# -eq 2 ]] || usage
+TARGET="$1"
+PREFIX="$2"
+
+if [[ ! "$PREFIX" =~ ^[A-Za-z_][A-Za-z0-9_]*(\\[A-Za-z_][A-Za-z0-9_]*)*$ ]]; then
+	echo "Not a PHP namespace: $PREFIX" >&2
+	exit 2
+fi
+case "$PREFIX" in
+	'Cryptonly\Sdk' | 'Cryptonly\Sdk\'*)
+		echo "The prefix must differ from the SDK's own namespace Cryptonly\\Sdk" >&2
+		exit 2
+		;;
+esac
+if [[ -e "$TARGET" && -n "$(ls -A "$TARGET")" ]]; then
+	echo "$TARGET is not empty" >&2
+	exit 1
+fi
+
+SDK="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# In a sed replacement a backslash must be doubled.
+REPLACEMENT="$(printf '%s' "$PREFIX" | sed 's/\\/\\\\/g')"
+
+mkdir -p "$TARGET"
+TARGET="$(cd "$TARGET" && pwd)"
+
+copy() {
+	mkdir -p "$(dirname "$TARGET/$1")"
+	sed "s/Cryptonly\\\\Sdk/$REPLACEMENT/g" "$SDK/$1" >"$TARGET/$1"
+}
+
+(
+	cd "$SDK"
+	find src -type f -name '*.php' | sort
+) | while read -r file; do
+	if [[ $WITHOUT_CURL -eq 1 && "$file" == "src/Http/CurlHttpClient.php" ]]; then
+		continue
+	fi
+	copy "$file"
+done
+copy autoload.php
+cp "$SDK/LICENSE" "$TARGET/LICENSE"
+
+if grep -rqF 'Cryptonly\Sdk' "$TARGET"; then
+	echo "A reference to Cryptonly\\Sdk is left in $TARGET:" >&2
+	grep -rnF 'Cryptonly\Sdk' "$TARGET" >&2
+	exit 1
+fi
+
+VERSION="$(sed -n "s/.*const VERSION = '\([^']*\)'.*/\1/p" "$SDK/src/Version.php")"
+echo "Bundled cryptonly/sdk $VERSION into $TARGET as $PREFIX"

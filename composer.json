@@ -1,0 +1,47 @@
+{
+    "name": "cryptonly/sdk",
+    "description": "Official PHP SDK for the Cryptonly merchant API: invoices, deposits, withdrawals, retries, idempotency and webhook verification.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["cryptonly", "crypto", "payments", "invoices", "webhooks", "sdk"],
+    "homepage": "https://docs.cryptonly.net/integration/sdk/",
+    "support": {
+        "docs": "https://docs.cryptonly.net/integration/sdk/",
+        "issues": "https://github.com/cryptonly-net/cryptonly-php-sdk/issues",
+        "source": "https://github.com/cryptonly-net/cryptonly-php-sdk",
+        "security": "https://github.com/cryptonly-net/cryptonly-php-sdk/blob/master/SECURITY.md"
+    },
+    "require": {
+        "php": ">=7.4",
+        "ext-hash": "*",
+        "ext-json": "*"
+    },
+    "suggest": {
+        "ext-curl": "The default HTTP client outside WordPress uses cURL"
+    },
+    "require-dev": {
+        "php-stubs/wordpress-stubs": "^6.0",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^9.6"
+    },
+    "autoload": {
+        "psr-4": {
+            "Cryptonly\\Sdk\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Cryptonly\\Sdk\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "analyse": "phpstan analyse --memory-limit=1G"
+    },
+    "config": {
+        "platform": {
+            "php": "7.4.33"
+        },
+        "sort-packages": true
+    }
+}

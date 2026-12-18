@@ -1,0 +1,13 @@
+parameters:
+    level: 8
+    # The SDK checks at runtime what callers pass, whatever their PHPDoc types promise.
+    treatPhpDocTypesAsCertain: false
+    paths:
+        - src
+        - autoload.php
+    # Every PHP the package installs on, from the oldest.
+    phpVersion:
+        min: 70400
+        max: 80699
+    scanFiles:
+        - vendor/php-stubs/wordpress-stubs/wordpress-stubs.php
