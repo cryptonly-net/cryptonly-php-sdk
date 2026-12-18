@@ -5,6 +5,17 @@ All notable changes to `cryptonly/sdk` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-18
+
+### Added
+
+- `paidBy` on a payment's `conversion.commission` (in the `Conversion` type): `customer` when the customer paid the auto-conversion commission on top of the invoice, `merchant` otherwise. A customer who pays the commission (`commissionPaidBy`, or the account setting) now pays the auto-conversion commission too, so the invoice amount is converted in full.
+- `expectedBreakdown.conversionCommission` on a payment: the part of `expected` added for that commission, `"0"` when there is none.
+
+### Removed
+
+- `fees.commission.stablecoinRate` in the `Account` type. The API no longer has a separate rate for USDT and USDC: one commission rate applies to every asset.
+
 ## [1.0.0] - 2026-12-18
 
 First release. It calls [API v2](https://docs.cryptonly.net/api-reference/) and covers what the TypeScript SDK `@cryptonly/sdk` 2.0.0 covers.
