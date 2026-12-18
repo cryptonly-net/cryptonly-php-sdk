@@ -1,0 +1,33 @@
+name: Release
+
+# Packagist publishes the tag through its GitHub hook; this checks the release before anyone installs it.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['7.4', 'latest']
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - name: Check the tag matches Version::VERSION
+        run: |
+          version=$(php -r 'require "src/Version.php"; echo Cryptonly\Sdk\Version::VERSION;')
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$version" != "$tag" ]; then
+            echo "Version::VERSION $version does not match tag $GITHUB_REF_NAME"
+            exit 1
+          fi
+      - run: composer validate --strict
+      - run: composer install --no-interaction --no-progress
+      - run: vendor/bin/phpunit --testsuite unit

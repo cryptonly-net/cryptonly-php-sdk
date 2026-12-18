@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  # Weekly, so a new PHP release is tested even when nobody pushes.
+  schedule:
+    - cron: '17 6 * * 1'
+
+jobs:
+  test:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    # `nightly` is the PHP under development: an early warning, allowed to fail.
+    continue-on-error: ${{ matrix.php == 'nightly' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every PHP the SDK is released for, plus `latest`, which moves to each new stable PHP on its own.
+        php: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5', '8.6', 'latest', 'nightly']
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: curl, json, mbstring, dom
+          coverage: none
+          ini-values: error_reporting=-1, display_errors=On
+      - run: composer validate --strict
+      # The install resolves for PHP 7.4 (config.platform), the same tools on every PHP.
+      - run: composer install --no-interaction --no-progress
+      - run: php --version
+      - run: vendor/bin/phpunit --testsuite unit
+
+  analyse:
+    name: PHPStan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: latest
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G

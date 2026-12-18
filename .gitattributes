@@ -1,0 +1,9 @@
+# Left out of the package Composer downloads; bin/bundle needs only src, autoload.php and LICENSE.
+/.github export-ignore
+/tests export-ignore
+/scripts export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/phpunit.xml.dist export-ignore
+/phpstan.neon.dist export-ignore
+/CONTRIBUTING.md export-ignore
