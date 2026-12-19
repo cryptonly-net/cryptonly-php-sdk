@@ -9,8 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Invoice status `partially_paid_waiting` (`InvoiceStatus::PARTIALLY_PAID_WAITING`): less than the amount arrived and the customer can pay the rest on the same payment page until `expiresAt`. An invoice paid that way lists every payment in `payments`. `partially_paid` stays final: the invoice expired with part of it paid.
+- `InvoiceStatus::isPayable($invoice)`: whether the customer can still pay, for the first time or the rest.
 - `paidBy` on a payment's `conversion.commission` (in the `Conversion` type): `customer` when the customer paid the auto-conversion commission on top of the invoice, `merchant` otherwise. A customer who pays the commission (`commissionPaidBy`, or the account setting) now pays the auto-conversion commission too, so the invoice amount is converted in full.
 - `expectedBreakdown.conversionCommission` on a payment: the part of `expected` added for that commission, `"0"` when there is none.
+
+### Changed
+
+- `payments` of an invoice lists the payments that were received (`completed`, and `suspended` while held for review). Payments the customer started and did not send are no longer listed.
+- `InvoiceStatus::isPaymentSettled()` is false for `partially_paid_waiting`: handle that status before you treat an underpayment as final.
 
 ### Removed
 

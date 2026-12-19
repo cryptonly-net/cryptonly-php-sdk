@@ -72,7 +72,7 @@ namespace Cryptonly\Sdk;
  *     accountId: string,
  *     reference: string|null,
  *     number: string|null,
- *     status: 'created'|'processing'|'paid'|'partially_paid'|'overpaid'|'expired'|'cancelled'|'failed'|'suspended',
+ *     status: 'created'|'processing'|'paid'|'partially_paid_waiting'|'partially_paid'|'overpaid'|'expired'|'cancelled'|'failed'|'suspended',
  *     statusReason: string|null,
  *     amount: string,
  *     currency: string,
