@@ -5,6 +5,12 @@ All notable changes to `cryptonly/sdk` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-19
+
+### Added
+
+- `underpaymentTolerance` in the `Invoice` and `Account` types: how much less than its amount an invoice may receive and still be `paid`, as a fraction (`"0.001"` is 0.1%). The merchant sets it for the account in the dashboard, from 0 to 5%; each invoice keeps the value it was created with. Until now it was 0.1% for everyone, and that stays the default.
+
 ## [1.2.0] - 2026-12-19
 
 ### Added

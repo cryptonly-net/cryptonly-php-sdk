@@ -80,6 +80,7 @@ namespace Cryptonly\Sdk;
  *     due: string,
  *     overpaid: string,
  *     commissionPaidBy: FeePayer,
+ *     underpaymentTolerance: string,
  *     description: string|null,
  *     items: list<InvoiceItem>,
  *     customerId: string|null,
@@ -216,7 +217,8 @@ namespace Cryptonly\Sdk;
  *         mode: 'off'|'all'|'perAsset',
  *         toAsset: string|null,
  *         rules: list<array{fromAsset: string, toAsset: string}>
- *     }
+ *     },
+ *     underpaymentTolerance: string
  * }
  * @phpstan-type Balance AssetAmount
  * @phpstan-type AssetNetwork array{
