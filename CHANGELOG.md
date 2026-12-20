@@ -5,6 +5,13 @@ All notable changes to `cryptonly/sdk` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-20
+
+### Added
+
+- `'polygon'` in the `Network` type: USDT and USDC on Polygon PoS. USDC is Circle's native token; a transfer of bridged USDC.e is not credited.
+- `'arbitrum'` in the `Network` type, ahead of Arbitrum support. The API does not return it yet; the type has it so code built on this version handles Arbitrum when it arrives.
+
 ## [1.3.0] - 2026-12-19
 
 ### Added
