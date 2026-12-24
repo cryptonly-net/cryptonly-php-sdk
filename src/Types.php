@@ -120,6 +120,7 @@ namespace Cryptonly\Sdk;
  *     statusReason: string|null,
  *     asset: string,
  *     network: Network,
+ *     requestedNetwork: Network|null,
  *     address: string|null,
  *     minimumAmount: string,
  *     txHash: string|null,
