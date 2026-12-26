@@ -11,7 +11,7 @@ namespace Cryptonly\Sdk;
  *
  * Import a shape with `@phpstan-import-type Invoice from \Cryptonly\Sdk\Types`.
  *
- * @phpstan-type Network 'tron'|'ethereum'|'bsc'|'base'|'polygon'|'arbitrum'|'solana'|'bitcoin'|'litecoin'
+ * @phpstan-type Network 'tron'|'ethereum'|'bsc'|'base'|'polygon'|'avalanche'|'arbitrum'|'solana'|'bitcoin'|'litecoin'
  * @phpstan-type FeePayer 'merchant'|'customer'
  * @phpstan-type ApiVersion 1|2
  * @phpstan-type Metadata array<string, string>
