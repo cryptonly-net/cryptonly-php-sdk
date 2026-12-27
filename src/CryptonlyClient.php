@@ -16,6 +16,7 @@ use Cryptonly\Sdk\Resource\Currencies;
 use Cryptonly\Sdk\Resource\Deposits;
 use Cryptonly\Sdk\Resource\Events;
 use Cryptonly\Sdk\Resource\Invoices;
+use Cryptonly\Sdk\Resource\StaticWallets;
 use Cryptonly\Sdk\Resource\Withdrawals;
 use Cryptonly\Sdk\Resource\X402Settlements;
 
@@ -59,6 +60,8 @@ final class CryptonlyClient
     public Invoices $invoices;
 
     public Deposits $deposits;
+
+    public StaticWallets $staticWallets;
 
     public Withdrawals $withdrawals;
 
@@ -134,6 +137,7 @@ final class CryptonlyClient
 
         $this->invoices = new Invoices($transport);
         $this->deposits = new Deposits($transport);
+        $this->staticWallets = new StaticWallets($transport);
         $this->withdrawals = new Withdrawals($transport);
         $this->balances = new Balances($transport);
         $this->assets = new Assets($transport);

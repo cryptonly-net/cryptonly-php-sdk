@@ -5,6 +5,16 @@ All notable changes to `cryptonly/sdk` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.0] - 2026-12-27
+
+### Added
+
+- `staticWallets`: permanent addresses that take every payment of one payer. `create`, `get`, `list`, `listAll`, `update`, `disable` and `enable`, with the `StaticWallet` type and the constants of `StaticWalletStatus`.
+- `staticWallets->create` returns the wallet in use for the `reference` and `network`, or a new one, and says which in `isNew`. It sends no `Idempotency-Key`, because the call is safe to repeat, and refuses the `idempotencyKey` option.
+- The `staticWallet.statusChanged` webhook (`EventType::STATIC_WALLET_STATUS_CHANGED`). Its `data` has `previousStatus`, `statusChangedAt` and `staticWallet`. Events can arrive out of order: ignore one with an older `statusChangedAt` than you saved.
+- `staticWallet` in the `Deposit` type: the `id` and `reference` of the wallet the payment arrived on, or `null`. The first event of such a deposit has `previousStatus` `null`. One below the minimum is `failed` with the `statusReason` `belowMinimum`; a `suspended` one has the `statusReason` `null`.
+- `staticWalletId` and `customerId` as filters of `deposits->list` and `deposits->listAll`.
+
 ## [1.6.0] - 2026-12-26
 
 ### Added

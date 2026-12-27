@@ -67,6 +67,7 @@ Sandbox keys work right away. Production needs a verified business: complete bus
 | --- | --- | --- |
 | `$cryptonly->invoices` | `create`, `get`, `list`, `listAll`, `findByReference`, `cancel` | [Invoices](https://docs.cryptonly.net/guides/invoices/) |
 | `$cryptonly->deposits` | `create`, `get`, `list`, `listAll` | [Deposits](https://docs.cryptonly.net/guides/deposits/) |
+| `$cryptonly->staticWallets` | `create`, `get`, `list`, `listAll`, `update`, `disable`, `enable` | [Static wallets](https://docs.cryptonly.net/guides/static-wallets/) |
 | `$cryptonly->withdrawals` | `quote`, `create`, `get`, `list`, `listAll` | [Withdrawals](https://docs.cryptonly.net/guides/withdrawals/) |
 | `$cryptonly->balances` | `list` | [Balances](https://docs.cryptonly.net/guides/balances-transfers-and-conversions/) |
 | `$cryptonly->assets` | `list` | [Supported currencies](https://docs.cryptonly.net/guides/supported-currencies/) |
@@ -75,7 +76,7 @@ Sandbox keys work right away. Production needs a verified business: complete bus
 | `$cryptonly->events` | `list`, `listAll`, `get`, `resend` | [Webhooks](https://docs.cryptonly.net/api-reference/webhooks/) |
 | `$cryptonly->x402Settlements` | `list`, `get` | [x402 payments](https://docs.cryptonly.net/guides/x402/) |
 
-`get` and `cancel` take the id. The shapes of every request and response are written down for PHPStan and Psalm in [`src/Types.php`](src/Types.php): `@phpstan-import-type Invoice from \Cryptonly\Sdk\Types`. Statuses are constants: `InvoiceStatus::PAID`, `DepositStatus::COMPLETED`, `WithdrawalStatus::FAILED`.
+`get`, `update`, `cancel`, `disable` and `enable` take the id. The shapes of every request and response are written down for PHPStan and Psalm in [`src/Types.php`](src/Types.php): `@phpstan-import-type Invoice from \Cryptonly\Sdk\Types`. Statuses are constants: `InvoiceStatus::PAID`, `DepositStatus::COMPLETED`, `StaticWalletStatus::ACTIVE`, `WithdrawalStatus::FAILED`.
 
 ### What a payment cost
 
@@ -115,11 +116,44 @@ foreach ($cryptonly->invoices->listAll(['status' => 'paid']) as $invoice) {
 
 `$cryptonly->invoices->findByReference('order-123')` returns the invoice with that reference, or `null`.
 
+### Give a payer a permanent address
+
+A static wallet is one address for one payer. It takes every asset of its network, and each payment to it becomes a deposit.
+
+```php
+use Cryptonly\Sdk\StaticWalletStatus;
+
+$wallet = $cryptonly->staticWallets->create([
+    'reference' => 'user_4821', // your identifier of the payer
+    'network' => 'tron',
+]);
+
+if ($wallet['status'] === StaticWalletStatus::ACTIVE) {
+    echo $wallet['address'];  // show it to the payer, with $wallet['assets']
+}
+$wallet['isNew'];             // false when the wallet existed already
+```
+
+`create` returns the wallet in use for this `reference` and `network`, or a new one, so it is safe to repeat and takes no `idempotencyKey`. Store the address instead of asking for it on every page view: writes are limited to 30 a minute. `customerId`, `metadata` and `webhookUrl` are ignored when the wallet exists already. An API key you already have needs the `staticWallets.create`, `staticWallets.list` and `staticWallets.manage` scopes added to it in the dashboard.
+
+A payment arrives as a `deposit.statusChanged` webhook with the payer in `$deposit['staticWallet']['reference']`. Stop showing the address when `staticWallet.statusChanged` says `frozen`, `disabled` or `blocked`. Events can arrive late or out of order, so save `statusChangedAt` with the status and ignore an event with an older one. Otherwise a late `active` event can make you show an address that is closed:
+
+```php
+if ($event['event'] === EventType::STATIC_WALLET_STATUS_CHANGED) {
+    $wallet = $event['data']['staticWallet'];
+    $changedAt = $event['data']['statusChangedAt'];
+    $db->prepare(
+        'UPDATE static_wallets SET status = ?, status_changed_at = ?
+         WHERE id = ? AND (status_changed_at IS NULL OR status_changed_at <= ?)'
+    )->execute([$wallet['status'], $changedAt, $wallet['id'], $changedAt]);
+}
+```
+
 ## Retries and idempotency
 
 Network failures, timeouts, `429` and `5xx` answers are sent again, up to `maxRetries` times, with a growing random wait. A `Retry-After` of up to a minute is honoured.
 
-Every `POST` carries an `Idempotency-Key`. The API acts on a key once and answers a repeat within 24 hours with the stored response. The SDK generates the key. Pass your own when your process may crash and start the same operation again:
+Every `POST` carries an `Idempotency-Key`, except `staticWallets->create`, which is safe to repeat without one. The API acts on a key once and answers a repeat within 24 hours with the stored response. The SDK generates the key. Pass your own when your process may crash and start the same operation again:
 
 ```php
 $cryptonly->invoices->create($params, ['idempotencyKey' => 'create-invoice-' . $order->id]);
@@ -175,7 +209,7 @@ http_response_code(200);
 - After you rotate the signing key in the dashboard, API v2 webhooks carry a signature of both keys for 24 hours. `Webhook::verify` accepts either, and takes an array when you want to accept several keys yourself.
 - On failure, `$result->reason` is `missing_signature`, `invalid_signature`, `timestamp_out_of_tolerance` or `invalid_json` (constants on `WebhookVerification`).
 
-The events are `invoice.statusChanged`, `deposit.statusChanged` and `withdrawal.statusChanged`. Their `data` holds `previousStatus` and the `invoice`, `deposit` or `withdrawal` exactly as the API returns it. See [webhooks](https://docs.cryptonly.net/api-reference/webhooks/) for payloads and retries.
+The events are `invoice.statusChanged`, `deposit.statusChanged`, `staticWallet.statusChanged` and `withdrawal.statusChanged`. Their `data` holds `previousStatus` and the `invoice`, `deposit`, `staticWallet` or `withdrawal` exactly as the API returns it. `staticWallet.statusChanged` also has `statusChangedAt`. See [webhooks](https://docs.cryptonly.net/api-reference/webhooks/) for payloads and retries.
 
 ### Both formats
 

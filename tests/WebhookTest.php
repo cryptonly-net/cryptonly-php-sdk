@@ -6,6 +6,7 @@ namespace Cryptonly\Sdk\Tests;
 
 use Cryptonly\Sdk\EventType;
 use Cryptonly\Sdk\Exception\InvalidArgumentException;
+use Cryptonly\Sdk\StaticWalletStatus;
 use Cryptonly\Sdk\Webhook;
 use Cryptonly\Sdk\WebhookVerification;
 use PHPUnit\Framework\TestCase;
@@ -58,6 +59,29 @@ final class WebhookTest extends TestCase
         self::assertSame('01a28800-0000-7000-8000-000000000001', $out->event['id']);
         self::assertSame('paid', $out->event['data']['invoice']['status']);
         self::assertSame('processing', $out->event['data']['previousStatus']);
+    }
+
+    public function testReturnsAStaticWalletEventWithTheTimeOfTheChange(): void
+    {
+        $body = (string) \json_encode([
+            'id' => '01a28800-0000-7000-8000-000000000002',
+            'event' => 'staticWallet.statusChanged',
+            'apiVersion' => 2,
+            'test' => false,
+            'createdAt' => '2026-12-18T09:59:58.000Z',
+            'data' => [
+                'previousStatus' => 'active',
+                'statusChangedAt' => '2026-12-18T09:59:57.000Z',
+                'staticWallet' => ['id' => 'sw_1', 'reference' => 'user_4821', 'status' => 'frozen', 'creditedUntil' => null],
+            ],
+        ]);
+
+        $out = Webhook::verify($body, self::v2Header($body), self::KEY, ['now' => self::NOW]);
+
+        self::assertNotNull($out->event);
+        self::assertSame(EventType::STATIC_WALLET_STATUS_CHANGED, $out->event['event']);
+        self::assertSame('2026-12-18T09:59:57.000Z', $out->event['data']['statusChangedAt']);
+        self::assertSame(StaticWalletStatus::FROZEN, $out->event['data']['staticWallet']['status']);
     }
 
     public function testTakesTheTimeAsADate(): void

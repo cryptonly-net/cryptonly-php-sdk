@@ -205,6 +205,82 @@ final class ResourcesTest extends TestCase
         self::assertSame(['asset' => 'USDT', 'network' => 'tron', 'reference' => 'topup-1'], $this->http->requests[0]['body']);
     }
 
+    public function testListsTheDepositsOfAStaticWalletOrACustomer(): void
+    {
+        $this->client(FakeHttpClient::page([]))->deposits->list(['staticWalletId' => 'sw_1', 'customerId' => 'cus_58']);
+
+        self::assertSame('https://api.example/v2/deposits?staticWalletId=sw_1&customerId=cus_58', $this->http->last()['url']);
+    }
+
+    /**
+     * @return array<string, array{int, bool}>
+     */
+    public static function createStatuses(): array
+    {
+        return ['a new wallet' => [201, true], 'the wallet in use' => [200, false]];
+    }
+
+    /**
+     * @dataProvider createStatuses
+     */
+    public function testStaticWalletsCreateSaysWhetherTheWalletIsNew(int $status, bool $isNew): void
+    {
+        $wallet = $this->client(FakeHttpClient::reply(['data' => ['id' => 'sw_1', 'status' => 'active']], $status))
+            ->staticWallets->create(['reference' => 'user_4821', 'network' => 'tron', 'metadata' => []]);
+
+        self::assertSame(['id' => 'sw_1', 'status' => 'active', 'isNew' => $isNew], $wallet);
+        $last = $this->http->last();
+        self::assertSame('POST https://api.example/v2/static-wallets', $last['method'] . ' ' . $last['url']);
+        self::assertSame('{"reference":"user_4821","network":"tron","metadata":{}}', $last['rawBody']);
+        self::assertArrayNotHasKey('idempotency-key', $last['headers']);
+    }
+
+    public function testStaticWalletsCreateRefusesAnIdempotencyKey(): void
+    {
+        $client = $this->client();
+        try {
+            $client->staticWallets->create(['reference' => 'user_4821', 'network' => 'tron'], ['idempotencyKey' => 'k-1']);
+            self::fail('Expected an InvalidArgumentException');
+        } catch (InvalidArgumentException $e) {
+            self::assertSame([], $this->http->requests);
+        }
+    }
+
+    public function testStaticWalletsGetUpdateDisableAndEnable(): void
+    {
+        $client = $this->client(FakeHttpClient::reply(['data' => ['id' => 'sw_1']]));
+        $client->staticWallets->get('sw_1');
+        $client->staticWallets->update('sw_1', ['webhookUrl' => null, 'metadata' => []]);
+        $client->staticWallets->update('sw_1', []);
+        $client->staticWallets->disable('sw_1');
+        $client->staticWallets->enable('sw_1');
+
+        self::assertSame([
+            'GET https://api.example/v2/static-wallets/sw_1',
+            'PATCH https://api.example/v2/static-wallets/sw_1',
+            'PATCH https://api.example/v2/static-wallets/sw_1',
+            'POST https://api.example/v2/static-wallets/sw_1/disable',
+            'POST https://api.example/v2/static-wallets/sw_1/enable',
+        ], $this->calls());
+        self::assertSame('{"webhookUrl":null,"metadata":{}}', $this->http->requests[1]['rawBody']);
+        self::assertSame('{}', $this->http->requests[2]['rawBody']);
+        self::assertArrayNotHasKey('idempotency-key', $this->http->requests[1]['headers']);
+    }
+
+    public function testStaticWalletsListAndListAll(): void
+    {
+        $client = $this->client(FakeHttpClient::page([['id' => 'a']], 'cur_1'), FakeHttpClient::page([['id' => 'b']]));
+        $wallets = \iterator_to_array($client->staticWallets->listAll(['network' => 'tron', 'status' => 'active']), false);
+        $client->staticWallets->list(['reference' => 'user_4821']);
+
+        self::assertSame(['a', 'b'], \array_column($wallets, 'id'));
+        self::assertSame([
+            'GET https://api.example/v2/static-wallets?network=tron&status=active',
+            'GET https://api.example/v2/static-wallets?network=tron&status=active&cursor=cur_1',
+            'GET https://api.example/v2/static-wallets?reference=user_4821',
+        ], $this->calls());
+    }
+
     public function testWithdrawalsQuoteThenCreateFromTheQuote(): void
     {
         $client = $this->client(

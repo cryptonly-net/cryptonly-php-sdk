@@ -116,6 +116,7 @@ namespace Cryptonly\Sdk;
  *     id: string,
  *     accountId: string,
  *     reference: string|null,
+ *     staticWallet: array{id: string, reference: string}|null,
  *     status: 'created'|'processing'|'completed'|'suspended'|'failed'|'expired'|'cancelled',
  *     statusReason: string|null,
  *     asset: string,
@@ -144,12 +145,70 @@ namespace Cryptonly\Sdk;
  *     limit?: int,
  *     cursor?: string,
  *     reference?: string,
+ *     staticWalletId?: string,
+ *     customerId?: string,
  *     status?: string,
  *     asset?: string,
  *     createdFrom?: string,
  *     createdTo?: string
  * }
  * @phpstan-type DepositPage array{data: list<Deposit>, pagination: Pagination}
+ *
+ * @phpstan-type CreateStaticWalletParams array{
+ *     reference: string,
+ *     network: string,
+ *     customerId?: string,
+ *     metadata?: Metadata,
+ *     webhookUrl?: string
+ * }
+ * @phpstan-type UpdateStaticWalletParams array{metadata?: Metadata, webhookUrl?: string|null}
+ * @phpstan-type StaticWalletAsset array{asset: string, minimumAmount: string, networkFee: ValuedAmount|null}
+ * @phpstan-type StaticWallet array{
+ *     id: string,
+ *     accountId: string,
+ *     reference: string,
+ *     customerId: string|null,
+ *     network: Network,
+ *     address: string,
+ *     status: 'active'|'frozen'|'disabled'|'blocked',
+ *     creditedUntil: string|null,
+ *     assets: list<StaticWalletAsset>,
+ *     metadata: Metadata,
+ *     webhookUrl: string|null,
+ *     apiVersion: ApiVersion,
+ *     lastDepositAt: string|null,
+ *     createdAt: string,
+ *     updatedAt: string
+ * }
+ * @phpstan-type CreatedStaticWallet array{
+ *     id: string,
+ *     accountId: string,
+ *     reference: string,
+ *     customerId: string|null,
+ *     network: Network,
+ *     address: string,
+ *     status: 'active'|'frozen'|'disabled'|'blocked',
+ *     creditedUntil: string|null,
+ *     assets: list<StaticWalletAsset>,
+ *     metadata: Metadata,
+ *     webhookUrl: string|null,
+ *     apiVersion: ApiVersion,
+ *     lastDepositAt: string|null,
+ *     createdAt: string,
+ *     updatedAt: string,
+ *     isNew: bool
+ * }
+ * @phpstan-type ListStaticWalletsParams array{
+ *     limit?: int,
+ *     cursor?: string,
+ *     reference?: string,
+ *     customerId?: string,
+ *     network?: string,
+ *     status?: string,
+ *     createdFrom?: string,
+ *     createdTo?: string
+ * }
+ * @phpstan-type StaticWalletPage array{data: list<StaticWallet>, pagination: Pagination}
  *
  * @phpstan-type CreateWithdrawalQuoteParams array{
  *     asset: string,

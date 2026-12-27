@@ -11,8 +11,9 @@ use Cryptonly\Sdk\Version;
 /**
  * @internal Sends API requests for the resources, retrying what is safe to retry.
  *
- * A GET is always safe. A POST carries an `Idempotency-Key`, the caller's or
- * a generated one, so the API acts once however many attempts arrive.
+ * A GET and a PATCH, which sets fields to given values, are always safe. A
+ * POST carries an `Idempotency-Key`, the caller's or a generated one, so the
+ * API acts once however many attempts arrive.
  * Retried: network failures and timeouts, 429, 500, 502, 503, 504, and 409
  * `idempotency.inProgress`.
  */
@@ -95,6 +96,42 @@ final class Transport
      */
     public function request(string $method, string $path, array $query = [], $body = null, array $options = []): array
     {
+        return $this->send($method, $path, $query, $body, $options)['body'];
+    }
+
+    /**
+     * Sends a POST that is safe to repeat as it is, so it takes and carries no `Idempotency-Key`.
+     *
+     * @param array<string, mixed>|object|null $body
+     * @param array<string, mixed> $options `timeout` (seconds)
+     * @return array{status: int, body: array<string, mixed>}
+     *
+     * @throws ApiException
+     * @throws InvalidArgumentException
+     */
+    public function postRepeatable(string $path, $body, array $options = []): array
+    {
+        if (\array_key_exists('idempotencyKey', $options)) {
+            throw new InvalidArgumentException('This call takes no idempotencyKey: it is safe to repeat without one');
+        }
+
+        return $this->send('POST', $path, [], $body, $options, false);
+    }
+
+    /**
+     * @param array<string, mixed> $query
+     * @param array<string, mixed>|object|null $body
+     * @param array<string, mixed> $options
+     * @return array{status: int, body: array<string, mixed>}
+     */
+    private function send(
+        string $method,
+        string $path,
+        array $query,
+        $body,
+        array $options,
+        bool $withIdempotencyKey = true
+    ): array {
         if (\strncmp($path, '/', 1) !== 0) {
             throw new InvalidArgumentException('path must start with "/": ' . $path);
         }
@@ -105,7 +142,7 @@ final class Transport
 
         $url = $this->baseUrl . $path . self::queryString($query);
         $idempotencyKey = null;
-        if ($method === 'POST') {
+        if ($method === 'POST' && $withIdempotencyKey) {
             $idempotencyKey = $options['idempotencyKey'] ?? 'sdk-' . self::uuid4();
             self::assertIdempotencyKey($idempotencyKey);
         }
@@ -150,7 +187,7 @@ final class Transport
                     ]);
                 }
 
-                return $payload;
+                return ['status' => $status, 'body' => $payload];
             }
 
             $parsed = self::parseErrorBody($payload);

@@ -34,14 +34,35 @@ abstract class AbstractResource
      */
     protected function postOne(string $path, ?array $body, array $options = [])
     {
-        // PHP encodes an empty array as a JSON list; these fields are objects.
+        return $this->transport->request('POST', $path, [], self::body($body), $options)['data'];
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     * @param array<string, mixed> $options
+     * @return mixed The `data` of the answer.
+     */
+    protected function patchOne(string $path, array $body, array $options = [])
+    {
+        // An empty array would be sent as a JSON list; the body is an object.
+        return $this->transport->request('PATCH', $path, [], $body === [] ? new \stdClass() : self::body($body), $options)['data'];
+    }
+
+    /**
+     * PHP encodes an empty array as a JSON list; these fields are objects.
+     *
+     * @param array<string, mixed>|null $body
+     * @return array<string, mixed>|null
+     */
+    protected static function body(?array $body): ?array
+    {
         foreach (['metadata', 'urls'] as $field) {
             if (isset($body[$field]) && $body[$field] === []) {
                 $body[$field] = new \stdClass();
             }
         }
 
-        return $this->transport->request('POST', $path, [], $body, $options)['data'];
+        return $body;
     }
 
     /**
