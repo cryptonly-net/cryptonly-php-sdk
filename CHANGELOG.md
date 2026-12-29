@@ -5,6 +5,12 @@ All notable changes to `cryptonly/sdk` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.1] - 2026-12-29
+
+### Changed
+
+- README: the error code before business verification is approved is now `merchant.fullAccessRequired` (was `tenant.fullAccessRequired`), and a blocked organization gets `merchant.blocked` (was `tenant.blocked`). The API returns the new codes to every version of the SDK. If your code compares these codes, update it.
+
 ## [1.7.0] - 2026-12-27
 
 ### Added

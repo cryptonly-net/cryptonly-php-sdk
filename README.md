@@ -59,7 +59,7 @@ The SDK sends requests with cURL, or with the WordPress HTTP API when it runs in
 
 ## Sandbox and production
 
-Sandbox keys work right away. Production needs a verified business: complete business verification in the dashboard. Until it's approved, production calls throw an `ApiException` with status `403` and code `tenant.fullAccessRequired`.
+Sandbox keys work right away. Production needs a verified business: complete business verification in the dashboard. Until it's approved, production calls throw an `ApiException` with status `403` and code `merchant.fullAccessRequired`.
 
 ## Resources
 
