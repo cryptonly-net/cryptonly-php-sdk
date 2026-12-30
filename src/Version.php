@@ -7,7 +7,7 @@ namespace Cryptonly\Sdk;
 /** The version of this SDK. It is sent with every request. */
 final class Version
 {
-    public const VERSION = '1.7.1';
+    public const VERSION = '1.7.2';
 
     private function __construct()
     {
