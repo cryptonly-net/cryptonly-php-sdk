@@ -50,7 +50,7 @@ final class Webhook
      *     API v1 signatures carry no time and are not checked.
      *   - `now`: the current time, as a Unix timestamp or a date; for tests.
      *
-     * @throws InvalidArgumentException Without a signing key, which is a setup mistake.
+     * @throws InvalidArgumentException Without a signing key or with an invalid tolerance, which are setup mistakes.
      */
     public static function verify(string $rawBody, ?string $signatureHeader, $keys, array $options = []): WebhookVerification
     {
@@ -63,6 +63,7 @@ final class Webhook
         if ($secrets === []) {
             throw new InvalidArgumentException('Webhook::verify: a signing key is required');
         }
+        $tolerance = self::tolerance($options['toleranceSeconds'] ?? self::DEFAULT_TOLERANCE_SECONDS);
 
         $header = \trim((string) $signatureHeader);
         if ($header === '') {
@@ -70,7 +71,7 @@ final class Webhook
         }
 
         if (\strncmp($header, 't=', 2) === 0) {
-            return self::verifyV2($rawBody, $header, $secrets, $options);
+            return self::verifyV2($rawBody, $header, $secrets, $tolerance, $options);
         }
 
         $expected = [];
@@ -90,9 +91,10 @@ final class Webhook
 
     /**
      * @param non-empty-list<string> $secrets
+     * @param int|float $tolerance
      * @param array{toleranceSeconds?: int, now?: int|\DateTimeInterface} $options
      */
-    private static function verifyV2(string $rawBody, string $header, array $secrets, array $options): WebhookVerification
+    private static function verifyV2(string $rawBody, string $header, array $secrets, $tolerance, array $options): WebhookVerification
     {
         $timestamp = null;
         $signatures = [];
@@ -116,7 +118,6 @@ final class Webhook
             return WebhookVerification::failed(WebhookVerification::INVALID_SIGNATURE);
         }
 
-        $tolerance = $options['toleranceSeconds'] ?? self::DEFAULT_TOLERANCE_SECONDS;
         $now = $options['now'] ?? \time();
         if ($now instanceof \DateTimeInterface) {
             $now = $now->getTimestamp();
@@ -132,6 +133,20 @@ final class Webhook
 
         /** @var WebhookEvent $event */
         return WebhookVerification::v2($event);
+    }
+
+    /**
+     * @param mixed $seconds
+     * @return int|float
+     */
+    private static function tolerance($seconds)
+    {
+        // NAN compares false with everything, which would turn the check off.
+        if (!\is_numeric($seconds) || !($seconds >= 0)) {
+            throw new InvalidArgumentException('Webhook::verify: toleranceSeconds must be a number of seconds, 0 or more');
+        }
+
+        return $seconds + 0;
     }
 
     /**

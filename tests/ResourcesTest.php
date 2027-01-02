@@ -102,6 +102,19 @@ final class ResourcesTest extends TestCase
         }
     }
 
+    public function testRefusesAnIdThatWouldChangeThePath(): void
+    {
+        $client = $this->client();
+        foreach (['.', '..'] as $id) {
+            try {
+                $client->invoices->cancel($id);
+                self::fail('Expected an InvalidArgumentException');
+            } catch (InvalidArgumentException $e) {
+                self::assertSame([], $this->http->requests);
+            }
+        }
+    }
+
     public function testListsOnePageWithItsFilters(): void
     {
         $page = $this->client(FakeHttpClient::page([['id' => 'inv_2'], ['id' => 'inv_1']], 'cur_1'))
@@ -142,6 +155,27 @@ final class ResourcesTest extends TestCase
         }
 
         self::assertCount(1, $this->http->requests);
+    }
+
+    public function testListAllThrowsWhenAPagePointsToItself(): void
+    {
+        $client = $this->client(
+            FakeHttpClient::page([['id' => 'a']], 'cur_1'),
+            FakeHttpClient::page([['id' => 'b']], 'cur_1')
+        );
+        $ids = [];
+        try {
+            foreach ($client->invoices->listAll() as $invoice) {
+                $ids[] = $invoice['id'];
+            }
+            self::fail('Expected an ApiException');
+        } catch (ApiException $e) {
+            self::assertSame('The list returned the same cursor twice', $e->getMessage());
+            self::assertSame(200, $e->getStatus());
+            self::assertSame('/v2/invoices', $e->getPath());
+        }
+        self::assertSame(['a', 'b'], $ids);
+        self::assertCount(2, $this->http->requests);
     }
 
     public function testListAllSendsNothingUntilTheLoopStarts(): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cryptonly\Sdk\Resource;
 
+use Cryptonly\Sdk\Exception\ApiException;
 use Cryptonly\Sdk\Exception\InvalidArgumentException;
 use Cryptonly\Sdk\Http\Transport;
 
@@ -98,6 +99,15 @@ abstract class AbstractResource
             if (empty($pagination['hasMore']) || !\is_string($next) || $next === '') {
                 return;
             }
+            if ($next === $cursor) {
+                // The same page would come back forever. Ending the loop quietly would
+                // pass a part of the list off as all of it.
+                throw new ApiException('The list returned the same cursor twice', [
+                    'status' => 200,
+                    'path' => $path,
+                    'body' => $page,
+                ]);
+            }
             $cursor = $next;
         }
     }
@@ -107,6 +117,10 @@ abstract class AbstractResource
     {
         if ($id === '') {
             throw new InvalidArgumentException('id must be a non-empty string');
+        }
+        // Encoding leaves these as they are, and a URL resolves them to another path.
+        if ($id === '.' || $id === '..') {
+            throw new InvalidArgumentException('id must not be "." or ".."');
         }
 
         return \rawurlencode($id);

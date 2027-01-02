@@ -148,6 +148,19 @@ final class WebhookTest extends TestCase
         );
     }
 
+    public function testThrowsForAnInvalidTolerance(): void
+    {
+        foreach ([\NAN, -1, 'abc', ''] as $tolerance) {
+            try {
+                // @phpstan-ignore-next-line The wrong type is the point.
+                Webhook::verify(self::v2Body(), self::v2Header(null, self::NOW), self::KEY, ['now' => self::NOW, 'toleranceSeconds' => $tolerance]);
+                self::fail('Expected an InvalidArgumentException');
+            } catch (InvalidArgumentException $e) {
+                self::assertStringContainsString('toleranceSeconds', $e->getMessage());
+            }
+        }
+    }
+
     public function testChecksTheTimeAgainstTheClock(): void
     {
         $now = \time();

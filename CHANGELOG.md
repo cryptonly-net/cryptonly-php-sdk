@@ -5,6 +5,14 @@ All notable changes to `cryptonly/sdk` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.1] - 2027-01-02
+
+### Fixed
+
+- `listAll` throws `ApiException` when the API returns the same cursor twice in a row. Before, the loop never ended.
+- `Webhook::verify` throws `InvalidArgumentException` when `toleranceSeconds` is not a number, `NAN` or negative. Before, `NAN` turned off the check of the webhook's age; the signature was still checked.
+- `.` and `..` are refused as an id. Before, they changed the path of the request.
+
 ## [1.8.0] - 2027-01-02
 
 ### Added
