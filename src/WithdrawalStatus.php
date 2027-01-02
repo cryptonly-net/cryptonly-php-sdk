@@ -8,6 +8,8 @@ namespace Cryptonly\Sdk;
 final class WithdrawalStatus
 {
     public const CREATED = 'created';
+    /** Held for a compliance review before it is sent. Ends in `processing` or `failed`. */
+    public const SUSPENDED = 'suspended';
     public const PROCESSING = 'processing';
     public const COMPLETED = 'completed';
     public const FAILED = 'failed';

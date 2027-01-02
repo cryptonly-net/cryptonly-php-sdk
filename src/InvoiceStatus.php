@@ -17,7 +17,9 @@ final class InvoiceStatus
     public const OVERPAID = 'overpaid';
     public const EXPIRED = 'expired';
     public const CANCELLED = 'cancelled';
+    /** Final. With `statusReason` `complianceRejected` a compliance review rejected the payment. */
     public const FAILED = 'failed';
+    /** A payment is held for a compliance review. Ends in a paid status or `failed`. */
     public const SUSPENDED = 'suspended';
 
     private function __construct()
